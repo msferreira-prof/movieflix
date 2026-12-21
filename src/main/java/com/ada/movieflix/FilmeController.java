@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+
 @RestController
 @RequestMapping("/filmes")
 public class FilmeController {
@@ -26,4 +27,10 @@ public class FilmeController {
     public Filme criar(@RequestBody Filme filme) {
         return repo.save(filme);
     }
+
+    @GetMapping("/alive")
+    public String getIsAlive() {
+        return "Estou vivo!";
+    }
+    
 }
