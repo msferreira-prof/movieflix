@@ -11,7 +11,7 @@ cd -- "$(dirname -- "$0")/.."
 IMAGE="mcosferreira/movieflix:1.0"
 APP_CONTAINER="movieflix"
 DB_CONTAINER="postgres-movieflix"
-DB_IMAGE="postgres:17"
+DB_IMAGE="postgres:16"
 NETWORK="movieflix-network"
 ENV_FILE="src/movieflix.env"
 IMAGE_CREATED=false
@@ -83,7 +83,7 @@ else
     echo "Publicação ignorada: imagem já existe localmente."
 fi
 
-# 3. Create a rede entre para os dois containers se nao existir
+# 3. Cria a rede entre para os dois containers se nao existir
 if ! docker network inspect "$NETWORK" >/dev/null 2>&1; then
     echo "Criando rede Docker..."
     docker network create "$NETWORK"
