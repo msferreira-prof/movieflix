@@ -2,10 +2,10 @@
 
 set -e
 
-cd -- "$(dirname -- "$0")/.."
+cd -- "$(dirname -- "$0")"
 
-ENV_FILE="src/movieflix.env"
-COMPOSE_FILE="src/compose.yaml"
+ENV_FILE="movieflix.env"
+COMPOSE_FILE="compose.yaml"
 DB_VOLUME="src_pgdata"
 
 

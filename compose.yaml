@@ -3,8 +3,8 @@ name: movieflix
 x-movieflix-app: &movieflix-app
   image: mcosferreira/movieflix:1.0
   build:
-    context: ..
-    dockerfile: src/docker_files/Dockerfile
+    context: .
+    dockerfile: docker_files/Dockerfile
   env_file:
     - ./movieflix.env
   environment:
@@ -19,8 +19,8 @@ services:
     image: postgres:16
     environment:
       POSTGRES_DB: movieflix
-      POSTGRES_USER: ${DB_USER:?DB_USER must be set in src/movieflix.env}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in src/movieflix.env}
+      POSTGRES_USER: ${DB_USER:?DB_USER must be set in movieflix.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in movieflix.env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

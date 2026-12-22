@@ -6,14 +6,14 @@
 
 set -e
 
-cd -- "$(dirname -- "$0")/.."
+cd -- "$(dirname -- "$0")"
 
 IMAGE="mcosferreira/movieflix:1.0"
 APP_CONTAINER="movieflix"
 DB_CONTAINER="postgres-movieflix"
 DB_IMAGE="postgres:16"
 NETWORK="movieflix-network"
-ENV_FILE="src/movieflix.env"
+ENV_FILE="movieflix.env"
 IMAGE_CREATED=false
 DB_NAME="movieflix"
 
@@ -64,7 +64,7 @@ create_database_container() {
 # 1. Imagem moveflix ser criada se nao existir
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
     echo "Criando a imagem Movieflix..."
-    docker build -f src/docker_files/Dockerfile -t "$IMAGE" .
+    docker build -f docker_files/Dockerfile -t "$IMAGE" .
     IMAGE_CREATED=true
 else
     echo "Imagem Movieflix ja existe."

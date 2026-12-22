@@ -42,7 +42,7 @@ jobs:
         run: mvn -B verify
 
       - name: Build da imagem
-        run: docker build -f src/docker_files/Dockerfile -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
+        run: docker build -f docker_files/Dockerfile -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
 
       - name: Smoke test - a aplicação sobe e responde?
         run: |
