@@ -6,7 +6,7 @@ on:
   pull_request:
 
 env:
-  IMAGE: ${{ secrets.DOCKERHUB_USER }}/movieflix
+  IMAGE: ${{ secrets.DOCKERHUB_USER || 'mcosferreira' }}/movieflix
 
 jobs:
   build-test-push:
@@ -62,7 +62,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USER }}
+          username: ${{ secrets.DOCKERHUB_USER || 'mcosferreira' }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Publicar imagem no Docker Hub
