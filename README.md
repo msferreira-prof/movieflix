@@ -180,6 +180,6 @@ Estes tópicos podem ser explorados em versões futuras e não fazem parte do es
 ## 👨‍💻 Sobre o desenvolvimento
 
 Responsável: Marcos Ferreira  
-Github: [msferreira-prof](<https://github.com/msferreira-prof>)   
-Projeto: <https://github.com/msferreira-prof/movieflix>
-  
+Github: [msferreira-prof](https://github.com/msferreira-prof)   
+Projeto: https://github.com/msferreira-prof/movieflix.     
+Branch: `main` 
