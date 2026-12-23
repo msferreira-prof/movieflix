@@ -17,6 +17,8 @@ services:
   db:
     container_name: postgres-movieflix
     image: postgres:16
+    ports:
+      - "5432:5432"
     environment:
       POSTGRES_DB: movieflix
       POSTGRES_USER: ${DB_USER:?DB_USER must be set in movieflix.env}
