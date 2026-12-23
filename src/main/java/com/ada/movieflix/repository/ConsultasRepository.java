@@ -3,7 +3,10 @@ package com.ada.movieflix.repository;
 import com.ada.movieflix.dto.AvaliacaoPorFilmeAnaliticaDto;
 import com.ada.movieflix.dto.AvaliacaoPorFilmeDto;
 import com.ada.movieflix.dto.AvaliacaoPorPaisDto;
+import com.ada.movieflix.dto.FilmePopularDto;
+import com.ada.movieflix.dto.GeneroMelhorAvaliacaoDto;
 import com.ada.movieflix.dto.NotaMediaPorFaixaEtariaDto;
+import com.ada.movieflix.dto.PaisMaisFilmesDto;
 import com.ada.movieflix.dto.TopFilmePorGeneroDto;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -88,5 +91,66 @@ public class ConsultasRepository {
                         resultSet.getLong("avaliacoes"),
                         resultSet.getBigDecimal("nota_total"),
                         resultSet.getBigDecimal("nota_media")));
+    }
+
+    public List<FilmePopularDto> buscarCincoFilmesMaisPopulares() {
+        return jdbcTemplate.query("""
+                SELECT f.id AS filme_id, f.titulo, f.genero, COUNT(a.id) AS quantidade_avaliacoes
+                FROM filme f
+                JOIN avaliacao a ON a.filme_id = f.id
+                GROUP BY f.id, f.titulo, f.genero
+                ORDER BY quantidade_avaliacoes DESC, f.titulo
+                LIMIT 5
+                """,
+                (resultSet, rowNumber) -> new FilmePopularDto(
+                        resultSet.getLong("filme_id"),
+                        resultSet.getString("titulo"),
+                        resultSet.getString("genero"),
+                        resultSet.getLong("quantidade_avaliacoes")));
+    }
+
+    public List<GeneroMelhorAvaliacaoDto> buscarGeneroComMelhorAvaliacaoMedia() {
+        return jdbcTemplate.query("""
+                WITH medias_por_genero AS (
+                    SELECT f.genero,
+                           AVG(a.nota) AS nota_media,
+                           COUNT(a.id) AS quantidade_avaliacoes,
+                           RANK() OVER (ORDER BY AVG(a.nota) DESC) AS posicao
+                    FROM filme f
+                    JOIN avaliacao a ON a.filme_id = f.id
+                    WHERE f.genero IS NOT NULL
+                      AND a.nota IS NOT NULL
+                    GROUP BY f.genero
+                )
+                SELECT genero, nota_media, quantidade_avaliacoes
+                FROM medias_por_genero
+                WHERE posicao = 1
+                ORDER BY genero
+                """,
+                (resultSet, rowNumber) -> new GeneroMelhorAvaliacaoDto(
+                        resultSet.getString("genero"),
+                        resultSet.getBigDecimal("nota_media"),
+                        resultSet.getLong("quantidade_avaliacoes")));
+    }
+
+    public List<PaisMaisFilmesDto> buscarPaisQueMaisAssisteFilmes() {
+        return jdbcTemplate.query("""
+                WITH avaliacoes_por_pais AS (
+                    SELECT u.pais,
+                           COUNT(a.id) AS quantidade_avaliacoes,
+                           RANK() OVER (ORDER BY COUNT(a.id) DESC) AS posicao
+                    FROM usuario u
+                    JOIN avaliacao a ON a.usuario_id = u.id
+                    WHERE u.pais IS NOT NULL
+                    GROUP BY u.pais
+                )
+                SELECT pais, quantidade_avaliacoes
+                FROM avaliacoes_por_pais
+                WHERE posicao = 1
+                ORDER BY pais
+                """,
+                (resultSet, rowNumber) -> new PaisMaisFilmesDto(
+                        resultSet.getString("pais"),
+                        resultSet.getLong("quantidade_avaliacoes")));
     }
 }

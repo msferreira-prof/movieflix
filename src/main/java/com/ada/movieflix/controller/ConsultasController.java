@@ -3,7 +3,10 @@ package com.ada.movieflix.controller;
 import com.ada.movieflix.dto.AvaliacaoPorFilmeAnaliticaDto;
 import com.ada.movieflix.dto.AvaliacaoPorFilmeDto;
 import com.ada.movieflix.dto.AvaliacaoPorPaisDto;
+import com.ada.movieflix.dto.FilmePopularDto;
+import com.ada.movieflix.dto.GeneroMelhorAvaliacaoDto;
 import com.ada.movieflix.dto.NotaMediaPorFaixaEtariaDto;
+import com.ada.movieflix.dto.PaisMaisFilmesDto;
 import com.ada.movieflix.dto.TopFilmePorGeneroDto;
 import com.ada.movieflix.repository.ConsultasRepository;
 import java.util.List;
@@ -44,5 +47,20 @@ public class ConsultasController {
     @GetMapping("/analitica/avaliacoes-por-filme")
     public List<AvaliacaoPorFilmeAnaliticaDto> consultaAnaliticaAvaliacoesPorFilme() {
         return consultasRepository.buscarConsultaAnaliticaAvaliacoesPorFilme();
+    }
+
+    @GetMapping("/analitica/filmes-mais-populares")
+    public List<FilmePopularDto> cincoFilmesMaisPopulares() {
+        return consultasRepository.buscarCincoFilmesMaisPopulares();
+    }
+
+    @GetMapping("/analitica/genero-melhor-avaliacao-media")
+    public List<GeneroMelhorAvaliacaoDto> generoComMelhorAvaliacaoMedia() {
+        return consultasRepository.buscarGeneroComMelhorAvaliacaoMedia();
+    }
+
+    @GetMapping("/analitica/pais-que-mais-assiste-filmes")
+    public List<PaisMaisFilmesDto> paisQueMaisAssisteFilmes() {
+        return consultasRepository.buscarPaisQueMaisAssisteFilmes();
     }
 }
