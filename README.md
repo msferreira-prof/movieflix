@@ -82,6 +82,7 @@ usuarios.csv:   id,nome,idade,pais
 filmes.csv:     id,titulo,genero,ano
 avaliacoes.csv: id,filmeId,nota,usuarioId,data
 ```
+💡 **Nota:** os arquivos CSV de exemplo estão na pasta `arquivos_dl_dw_dm`.
 
 A importação valida cabeçalhos, colunas, campos obrigatórios, IDs e notas (de 0 a 5).    
 Os registros válidos são persistidos nas tabelas `usuario`, `filme` e `avaliacao`, mas os respectivos IDs não são considerados, já que são gerados de forma automatica pelo JPA ao serem persistidos.   
