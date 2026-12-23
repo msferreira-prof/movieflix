@@ -184,5 +184,5 @@ Estes tópicos podem ser explorados em versões futuras e não fazem parte do es
 
 Responsável: Marcos Ferreira  
 Github: [msferreira-prof](https://github.com/msferreira-prof)   
-Projeto: https://github.com/msferreira-prof/movieflix.     
+Projeto: https://github.com/msferreira-prof/movieflix     
 Branch: `main` 
