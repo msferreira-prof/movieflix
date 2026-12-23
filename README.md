@@ -151,6 +151,8 @@ As rotas REST incluem:
 
 As avaliações são cadastradas pelo fluxo de importação e o controller de avaliações expõe consulta, mas não um endpoint para criar avaliações individualmente.
 
+🟠 **Postman:** o arquivo [Movieflix.postman_collection.json](./Movieflix.postman_collection.json) contém as requisições para testar a API.
+
 ## 🗄️ Banco de dados
 
 O serviço `db` do Compose usa PostgreSQL 16, cria o banco `movieflix` e persiste os arquivos no volume Docker `src_pgdata`.   

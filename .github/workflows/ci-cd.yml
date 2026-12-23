@@ -52,7 +52,7 @@ jobs:
             -e DB_PASSWORD=movieflix \
             "$IMAGE:${{ github.sha }}"
           for i in $(seq 1 30); do
-            curl -sf http://localhost:8080/actuator/health && exit 0
+            curl -sf http://localhost:8080/movieflix/actuator/health && exit 0
             sleep 2
           done
           docker logs movieflix
