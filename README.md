@@ -1,9 +1,9 @@
-# MovieFlix Analytics
+# 🎬 MovieFlix Analytics
 
 Aplicação de cadastro e consulta de filmes, usuários e avaliações, acompanhada de um fluxo analítico que simula Data Lake, Data Warehouse e Data Mart.   
 O projeto foi desenvolvido com Java 21, Spring Boot, PostgreSQL, Docker Compose e Nginx, conforme a proposta em [Proposta_Projeto.md](./Proposta_Projeto.md) e representa um MVP para demonstrar o ciclo de vida de contêineres, proxy reverso, CI/CD e consultas analíticas em um ecossistema de dados.
 
-## Arquitetura
+## 🏗️ Arquitetura
 
 ```text
 Cliente
@@ -16,16 +16,16 @@ Nginx (proxy reverso, porta 8080 no host)
   +--> Movieflix 3 --+
 ```
 
-- **Aplicação:** Spring Boot oferece a API REST. Spring Data JPA persiste os dados operacionais, enquanto `JdbcTemplate` consulta as visões analíticas.
-- **Contêineres:** `docker_files/Dockerfile` usa uma etapa Maven com Java 21 para compilar e uma imagem JRE 21 para executar o JAR.
-- **Proxy e balanceamento:** o serviço Nginx encaminha as requisições para três instâncias da aplicação, usando round-robin.
-- **Banco:** PostgreSQL 16 é compartilhado pelas instâncias e mantém os dados em um volume Docker.
-- **Documentação da API:** OpenAPI é gerado a partir dos controllers e disponibilizado pelo Swagger UI.
+- **☕ Aplicação:** Spring Boot oferece a API REST. Spring Data JPA persiste os dados operacionais, enquanto `JdbcTemplate` consulta as visões analíticas.
+- **📦 Contêineres:** `docker_files/Dockerfile` usa uma etapa Maven com Java 21 para compilar e uma imagem JRE 21 para executar o JAR.
+- **🌐 Proxy e balanceamento:** o serviço Nginx encaminha as requisições para três instâncias da aplicação, usando round-robin.
+- **🗄️ Banco:** PostgreSQL 16 é compartilhado pelas instâncias e mantém os dados em um volume Docker.
+- **📘 Documentação da API:** OpenAPI é gerado a partir dos controllers e disponibilizado pelo Swagger UI.
 
 O Compose é a configuração principal para executar a aplicação com Nginx.    
 Não há DNS ou domínio configurado neste repositório sendo o acesso local feito por `localhost`.
 
-## Requisitos
+## 🧰 Requisitos
 
 - Docker com Docker Compose
 - Bash e `curl` (usados pelos scripts)
@@ -35,13 +35,13 @@ Configure `DB_USER` e `DB_PASSWORD` em `movieflix.env` antes de iniciar os servi
 O arquivo contém valores para desenvolvimento local.   
 Para produção, substitua-os por credenciais seguras em outros ambientes e não armazene segredos reais no Git.
 
-## Executar a aplicação e preparar os dados
+## 🚀 Executar a aplicação e preparar os dados
 
 A proposta organiza o trabalho em aplicação conteinerizada, proxy reverso e fluxo analítico, mas não especifica uma ordem para os scripts `.sh`.   
     
 Para executar a stack integrada com Nginx, use:
 
-### 1. Subir aplicação, banco e proxy
+### 1. 🐳 Subir aplicação, banco e proxy
 
 Na raiz do repositório:
 
@@ -52,7 +52,7 @@ bash nginx_comandos.sh
 O script cria o volume `src_pgdata` se necessário, executa `docker compose up -d --build`, inicia o PostgreSQL, as três instâncias Movieflix e o Nginx, e testa a API pelo proxy em `http://localhost:8080/movieflix/api/filmes/alive`.    
 Ao final, exibe o estado dos serviços.
 
-### 2. Criar o Data Warehouse e as visões do Data Mart
+### 2. 🏛️ Criar o Data Warehouse e as visões do Data Mart
 
 Depois que a stack estiver iniciada:
 
@@ -64,7 +64,7 @@ O script garante que o PostgreSQL e as tabelas operacionais estejam disponíveis
 Esse arquivo cria a tabela fato `fato_avaliacoes`, as visões analíticas e uma consulta final de exemplo.   
 A tabela fato e as visões são criadas no banco `movieflix`.
 
-### 3. Carregar dados CSV
+### 3. 📥 Carregar dados CSV
 
 Envie os três arquivos CSV para a API:
 
@@ -107,7 +107,7 @@ As consultas analíticas adicionais respondem às seguintes perguntas:
 
 Nesse último caso, a quantidade de avaliações é usada como aproximação para o número de filmes assistidos.
 
-## Scripts disponíveis e ordem de uso
+## 📜 Scripts disponíveis e ordem de uso
 
 | Script | Quando usar | Responsabilidade |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ Para interromper a stack sem remover o volume de dados:
 docker compose --env-file movieflix.env -f compose.yaml down
 ```
 
-## API e Swagger
+## 🔌 API e Swagger
 
 O contexto base da aplicação é `/movieflix`. Com os serviços em execução, acesse:
 
@@ -151,7 +151,7 @@ As rotas REST incluem:
 
 As avaliações são cadastradas pelo fluxo de importação e o controller de avaliações expõe consulta, mas não um endpoint para criar avaliações individualmente.
 
-## Banco de dados
+## 🗄️ Banco de dados
 
 O serviço `db` do Compose usa PostgreSQL 16, cria o banco `movieflix` e persiste os arquivos no volume Docker `src_pgdata`.   
 As tabelas operacionais `usuario`, `filme` e `avaliacao` são gerenciadas pelo Hibernate/JPA com `spring.jpa.hibernate.ddl-auto=update`.    
@@ -160,24 +160,24 @@ O script ETL adiciona a tabela fato e as visões do Data Mart.
 As credenciais e a URL JDBC são configuradas por variáveis de ambiente em `movieflix.env`.    
 No Compose, a aplicação usa o nome de serviço `db` para conectar ao PostgreSQL; o acesso local ao banco, quando necessário, é exposto na porta `5432`.
 
-## CI/CD
+## ⚙️ CI/CD
 
 O workflow `.github/workflows/ci-cd.yml` executa em pull requests e em pushes para `main`.    
 Ele roda `mvn verify`, constrói a imagem Docker e faz um teste de disponibilidade; em pushes para `main`, autentica e publica as tags da imagem no Docker Hub.    
 Configure os secrets `DOCKERHUB_USER` e `DOCKERHUB_TOKEN` no repositório GitHub para habilitar a publicação.
 
-## Relação com os objetivos da proposta
+## 🎯 Relação com os objetivos da proposta
 
-- **Ciclo de vida de contêineres:** Dockerfile multi-stage e serviços gerenciados pelo Compose.
-- **Servidores e proxy:** Nginx encaminha as requisições e distribui tráfego entre as instâncias da aplicação.
-- **CI/CD:** workflow do GitHub Actions para verificação, build, smoke test e publicação da imagem.
-- **Ecossistema de dados:** importação CSV, tabela fato no PostgreSQL e visões para o Data Mart.
-- **Consultas de negócio:** endpoints analíticos e consulta SQL de exemplo em `dw_movieflix.sql`.
+- **🐳 Ciclo de vida de contêineres:** Dockerfile multi-stage e serviços gerenciados pelo Compose.
+- **🌐 Servidores e proxy:** Nginx encaminha as requisições e distribui tráfego entre as instâncias da aplicação.
+- **🔄 CI/CD:** workflow do GitHub Actions para verificação, build, smoke test e publicação da imagem.
+- **📊 Ecossistema de dados:** importação CSV, tabela fato no PostgreSQL e visões para o Data Mart.
+- **📈 Consultas de negócio:** endpoints analíticos e consulta SQL de exemplo em `dw_movieflix.sql`.
 
 Domínio/DNS e deploy em nuvem são opcionais na proposta e não estão configurados neste projeto, bem como, aspectos de segurança, autenticação, autorização, tratamento de erros, observabilidade, microsserviços, Circuit Breaker, processamento de eventos e mensageria.    
 Estes tópicos podem ser explorados em versões futuras e não fazem parte do escopo desta entrega.
 
-## Sobre o desenvolvimento
+## 👨‍💻 Sobre o desenvolvimento
 
 Responsável: Marcos Ferreira  
 Github: [msferreira-prof](<https://github.com/msferreira-prof>)   
