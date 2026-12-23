@@ -1,14 +1,13 @@
 package com.ada.movieflix.datalake;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-import com.ada.movieflix.entity.Avaliacao;
-import com.ada.movieflix.entity.Filme;
 import com.ada.movieflix.entity.Usuario;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.time.LocalDate;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -25,33 +24,36 @@ class EtlMovieflixTest {
                         + "2,Bia,151,Brasil\n"
                         + "1,Caio,32,Portugal\n");
 
-        EtlMovieflix.CsvResult<Usuario> resultado = etl.validarUsuarios(arquivo);
+        EtlMovieflix.CsvResult<EtlMovieflix.UsuarioImportacao> resultado =
+                etl.validarUsuarios(arquivo);
 
         assertEquals(1, resultado.valid().size());
         assertEquals(2, resultado.rejected());
-        assertEquals("Ana", resultado.valid().get(0).getNome());
+        assertEquals(1L, resultado.valid().get(0).idOrigem());
+        assertEquals("Ana", resultado.valid().get(0).usuario().getNome());
+        assertNull(resultado.valid().get(0).usuario().getId());
     }
 
     @Test
     void validarAvaliacoesAceitaNotaDecimalERejeitaRelacionamentosInvalidos() throws Exception {
-        Usuario usuario = new Usuario();
-        usuario.setId(1L);
-        Filme filme = new Filme();
-        filme.setId(1L);
         MockMultipartFile arquivo = csv(
                 "ratings.csv",
-                "id,filmeId,nota,usuarioId\n"
-                        + "1,1,4.5,1\n"
-                        + "2,99,4.0,1\n"
-                        + "3,1,6.0,1\n");
+                "id,filmeId,nota,usuarioId,data\n"
+                        + "1,1,4.5,1,2024-01-01\n"
+                        + "2,99,4.0,1,2024-01-02\n"
+                        + "3,1,6.0,1,2024-01-03\n"
+                        + "4,1,4.0,1,not-a-date\n");
 
-        EtlMovieflix.CsvResult<Avaliacao> resultado =
-                etl.validarAvaliacoes(arquivo, List.of(usuario), List.of(filme));
+        EtlMovieflix.CsvResult<EtlMovieflix.AvaliacaoImportacao> resultado =
+                etl.validarAvaliacoes(arquivo, Set.of(1L), Set.of(1L));
 
         assertEquals(1, resultado.valid().size());
-        assertEquals(2, resultado.rejected());
-        assertEquals(0, resultado.valid().get(0).getNota().compareTo(new BigDecimal("4.5")));
-        assertTrue(resultado.valid().get(0).getFilme() == filme);
+        assertEquals(3, resultado.rejected());
+        assertEquals(1L, resultado.valid().get(0).idOrigem());
+        assertEquals(1L, resultado.valid().get(0).filmeIdOrigem());
+        assertEquals(1L, resultado.valid().get(0).usuarioIdOrigem());
+        assertEquals(0, resultado.valid().get(0).nota().compareTo(new BigDecimal("4.5")));
+        assertEquals(LocalDate.parse("2024-01-01"), resultado.valid().get(0).data());
     }
 
     private static MockMultipartFile csv(String filename, String content) {

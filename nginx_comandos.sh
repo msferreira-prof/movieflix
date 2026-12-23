@@ -22,7 +22,7 @@ echo "Testa a API do Movieflix através do Nginx..."
 for attempt in {1..30}; do
 
     # 3.1 Se a API responder, encerra o loop    
-    if curl --fail --silent --max-time 2 http://localhost:8080/filmes/alive; then
+    if curl --fail --silent --max-time 2 http://localhost:8080/movieflix/api/filmes/alive; then
         echo
         break
     fi

@@ -1,11 +1,14 @@
 -- DATA WAREHOUSE: tabela fato com dados tratados
 CREATE TABLE IF NOT EXISTS fato_avaliacoes (
-    id_avaliacao INT PRIMARY KEY,
+    id_avaliacao BIGINT PRIMARY KEY,
     usuario TEXT,
     filme TEXT,
     nota NUMERIC(10,2),
     data DATE
 );
+
+ALTER TABLE fato_avaliacoes
+    ALTER COLUMN id_avaliacao TYPE BIGINT;
 
 -- DATA MART: visões analíticas
 CREATE OR REPLACE VIEW mart_avaliacoes_por_filme AS

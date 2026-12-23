@@ -1,6 +1,5 @@
 package com.ada.movieflix.datalake;
 
-import com.ada.movieflix.entity.Avaliacao;
 import com.ada.movieflix.entity.Filme;
 import com.ada.movieflix.entity.Usuario;
 import java.io.BufferedReader;
@@ -8,11 +7,11 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import org.slf4j.Logger;
@@ -41,7 +40,21 @@ public class EtlMovieflix {
         }
     }
 
-    public CsvResult<Usuario> validarUsuarios(MultipartFile arquivo) throws IOException {
+    public record UsuarioImportacao(long idOrigem, Usuario usuario) {
+    }
+
+    public record FilmeImportacao(long idOrigem, Filme filme) {
+    }
+
+    public record AvaliacaoImportacao(
+            long idOrigem,
+            long filmeIdOrigem,
+            BigDecimal nota,
+            long usuarioIdOrigem,
+            LocalDate data) {
+    }
+
+    public CsvResult<UsuarioImportacao> validarUsuarios(MultipartFile arquivo) throws IOException {
         Set<Long> ids = new HashSet<>();
         return readCsv(arquivo, "id,nome,idade,pais", fields -> {
             long id = parseId(fields[0], "id");
@@ -51,15 +64,14 @@ public class EtlMovieflix {
             }
 
             Usuario usuario = new Usuario();
-            usuario.setId(id);
             usuario.setNome(fields[1]);
             usuario.setIdade(idade);
             usuario.setPais(fields[3]);
-            return usuario;
+            return new UsuarioImportacao(id, usuario);
         });
     }
 
-    public CsvResult<Filme> validarFilmes(MultipartFile arquivo) throws IOException {
+    public CsvResult<FilmeImportacao> validarFilmes(MultipartFile arquivo) throws IOException {
         Set<Long> ids = new HashSet<>();
         return readCsv(arquivo, "id,titulo,genero,ano", fields -> {
             long id = parseId(fields[0], "id");
@@ -69,49 +81,38 @@ public class EtlMovieflix {
             }
 
             Filme filme = new Filme();
-            filme.setId(id);
             filme.setTitulo(fields[1]);
             filme.setGenero(fields[2]);
             filme.setAno(ano);
-            return filme;
+            return new FilmeImportacao(id, filme);
         });
     }
 
-    public CsvResult<Avaliacao> validarAvaliacoes(
+    public CsvResult<AvaliacaoImportacao> validarAvaliacoes(
             MultipartFile arquivo,
-            List<Usuario> usuarios,
-            List<Filme> filmes) throws IOException {
-        Map<Long, Usuario> usuariosPorId = new HashMap<>();
-        usuarios.forEach(usuario -> usuariosPorId.put(usuario.getId(), usuario));
-        Map<Long, Filme> filmesPorId = new HashMap<>();
-        filmes.forEach(filme -> filmesPorId.put(filme.getId(), filme));
+            Set<Long> idsUsuarios,
+            Set<Long> idsFilmes) throws IOException {
         Set<Long> ids = new HashSet<>();
 
-        return readCsv(arquivo, "id,filmeId,nota,usuarioId", fields -> {
+        return readCsv(arquivo, "id,filmeId,nota,usuarioId,data", fields -> {
             long id = parseId(fields[0], "id");
             long filmeId = parseId(fields[1], "filmeId");
             BigDecimal nota = new BigDecimal(fields[2]);
             long usuarioId = parseId(fields[3], "usuarioId");
+            LocalDate data = LocalDate.parse(fields[4]);
 
             if (nota.compareTo(BigDecimal.ZERO) < 0
                     || nota.compareTo(BigDecimal.valueOf(5)) > 0) {
                 throw new IllegalArgumentException("Nota deve estar entre 0 e 5");
             }
-            Usuario usuario = usuariosPorId.get(usuarioId);
-            Filme filme = filmesPorId.get(filmeId);
-            if (usuario == null || filme == null) {
+            if (!idsUsuarios.contains(usuarioId) || !idsFilmes.contains(filmeId)) {
                 throw new IllegalArgumentException("Usuário ou filme não encontrado");
             }
             if (!ids.add(id)) {
                 throw new IllegalArgumentException("Id de avaliação duplicado: " + id);
             }
 
-            Avaliacao avaliacao = new Avaliacao();
-            avaliacao.setId(id);
-            avaliacao.setFilme(filme);
-            avaliacao.setNota(nota);
-            avaliacao.setUsuario(usuario);
-            return avaliacao;
+            return new AvaliacaoImportacao(id, filmeId, nota, usuarioId, data);
         });
     }
 
@@ -155,7 +156,7 @@ public class EtlMovieflix {
                 } else {
                     try {
                         validRows.add(rowMapper.apply(fields));
-                    } catch (IllegalArgumentException exception) {
+                    } catch (IllegalArgumentException | DateTimeException exception) {
                         reason = "Valor inválido: " + exception.getMessage();
                     }
                 }

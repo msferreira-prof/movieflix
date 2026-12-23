@@ -19,11 +19,11 @@ class MovieflixApplicationTests {
 
 	/* 
 		Teste para verificar se a aplicação está funcionando.
-		Utiliza o MockMvc para simular uma requisição GET para o endpoint "/filmes/alive" e verifica se a resposta é "Estou vivo!" com status 200 OK.
+		Utiliza o MockMvc para simular uma requisição GET para o endpoint "/movieflix/api/filmes/alive" e verifica se a resposta é "Estou vivo!" com status 200 OK.
 	*/
 	@Test
 	void contextLoads() throws Exception {
-		mockMvc.perform(get("/filmes/alive"))
+		mockMvc.perform(get("/movieflix/api/filmes/alive").contextPath("/movieflix"))
 				.andExpect(status().isOk())
 				.andExpect(content().string("Estou vivo!"));
 	}

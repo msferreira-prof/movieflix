@@ -191,7 +191,7 @@ docker network inspect "$NETWORK"
 # 9. Aguarda a aplicacao ficar pronta e testa a API
 echo "Waiting for Movieflix API..."
 for attempt in {1..30}; do
-    if curl --fail --silent --show-error --max-time 2 http://localhost:8080/filmes/alive; then
+    if curl --fail --silent --show-error --max-time 2 http://localhost:8080/movieflix/api/filmes/alive; then
         echo
         break
     fi
