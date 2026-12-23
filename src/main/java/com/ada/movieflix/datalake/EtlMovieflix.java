@@ -1,146 +1,173 @@
 package com.ada.movieflix.datalake;
 
+import com.ada.movieflix.entity.Avaliacao;
+import com.ada.movieflix.entity.Filme;
+import com.ada.movieflix.entity.Usuario;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
 
+/*
+    Esta classe é responsável por realizar a validação dos arquivos CSV de usuários, filmes e avaliações.
+    Ela lê os arquivos CSV, valida os dados e retorna os registros válidos e a quantidade de registros rejeitados.
+    A validação inclui:
+    - Verificação do cabeçalho do arquivo CSV.
+    - Verificação da quantidade de colunas.
+    - Verificação de campos vazios ou nulos.
+    - Validação de tipos de dados (ex: id deve ser maior que zero, idade deve estar entre 0 e 150, nota deve estar entre 0 e 5).
+    - Verificação de duplicidade de IDs.
+*/
+@Component
 public class EtlMovieflix {
 
-    private static final Path DATA_DIR = Path.of("arquivos_dl_dw_dm");
+    private static final Logger logger = LoggerFactory.getLogger(EtlMovieflix.class);
 
-    private record UsuarioCsv(long id, String nome, int idade, String pais) {
-    }
-
-    private record FilmeCsv(long id, String titulo, String genero, int ano) {
-    }
-
-    private record AvaliacaoCsv(long id, long filmeId, int nota, long usuarioId) {
-    }
-
-    private record CsvResult<T>(List<T> valid, int rejected) {
-    }
-
-    public static void main(String[] args) throws Exception {
-        boolean dryRun = args.length == 1 && args[0].equals("--dry-run");
-        if (args.length > 1 || (args.length == 1 && !dryRun)) {
-            throw new IllegalArgumentException("Uso: EtlMovieflix [--dry-run]");
+    public record CsvResult<T>(List<T> valid, int rejected) {
+        public CsvResult {
+            valid = List.copyOf(valid);
         }
+    }
 
-        CsvResult<UsuarioCsv> usuarios = readCsv(
-                DATA_DIR.resolve("users.csv"),
-                "id,nome,idade,pais",
-                fields -> new UsuarioCsv(
-                        parseId(fields[0], "id"),
-                        fields[1],
-                        parseIdade(fields[2]),
-                        fields[3]));
-        CsvResult<FilmeCsv> filmes = readCsv(
-                DATA_DIR.resolve("movies.csv"),
-                "id,titulo,genero,ano",
-                fields -> new FilmeCsv(
-                        parseId(fields[0], "id"),
-                        fields[1],
-                        fields[2],
-                        Integer.parseInt(fields[3])));
-        CsvResult<AvaliacaoCsv> avaliacoes = readCsv(
-                DATA_DIR.resolve("ratings.csv"),
-                "id,filmeId,nota,usuarioId",
-                fields -> new AvaliacaoCsv(
-                        parseId(fields[0], "id"),
-                        parseId(fields[1], "filmeId"),
-                        Integer.parseInt(fields[2]),
-                        parseId(fields[3], "usuarioId")));
-
-        report("users.csv", usuarios);
-        report("movies.csv", filmes);
-        report("ratings.csv", avaliacoes);
-
-        if (dryRun) {
-            return;
-        }
-
-        String jdbcUrl = environmentOrDefault("DW_JDBC_URL", "jdbc:postgresql://localhost:5432/dw");
-        String dbUser = environmentOrDefault("DW_DB_USER", "dw");
-        String dbPassword = environmentOrDefault("DW_DB_PASSWORD", "dw");
-
-        try (Connection connection = DriverManager.getConnection(jdbcUrl, dbUser, dbPassword)) {
-            connection.setAutoCommit(false);
-            try {
-                insertUsuarios(connection, usuarios.valid());
-                insertFilmes(connection, filmes.valid());
-                insertAvaliacoes(connection, avaliacoes.valid());
-                synchronizeIdentitySequence(connection, "usuario");
-                synchronizeIdentitySequence(connection, "filme");
-                synchronizeIdentitySequence(connection, "avaliacao");
-                connection.commit();
-            } catch (SQLException exception) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackException) {
-                    exception.addSuppressed(rollbackException);
-                }
-                throw exception;
+    public CsvResult<Usuario> validarUsuarios(MultipartFile arquivo) throws IOException {
+        Set<Long> ids = new HashSet<>();
+        return readCsv(arquivo, "id,nome,idade,pais", fields -> {
+            long id = parseId(fields[0], "id");
+            int idade = parseIdade(fields[2]);
+            if (!ids.add(id)) {
+                throw new IllegalArgumentException("Id de usuário duplicado: " + id);
             }
-        }
 
-        System.out.printf(
-                "Carga concluída: usuários=%d, filmes=%d, avaliações=%d.%n",
-                usuarios.valid().size(),
-                filmes.valid().size(),
-                avaliacoes.valid().size());
+            Usuario usuario = new Usuario();
+            usuario.setId(id);
+            usuario.setNome(fields[1]);
+            usuario.setIdade(idade);
+            usuario.setPais(fields[3]);
+            return usuario;
+        });
     }
 
-    private static <T> CsvResult<T> readCsv(
-            Path file,
+    public CsvResult<Filme> validarFilmes(MultipartFile arquivo) throws IOException {
+        Set<Long> ids = new HashSet<>();
+        return readCsv(arquivo, "id,titulo,genero,ano", fields -> {
+            long id = parseId(fields[0], "id");
+            int ano = Integer.parseInt(fields[3]);
+            if (!ids.add(id)) {
+                throw new IllegalArgumentException("Id de filme duplicado: " + id);
+            }
+
+            Filme filme = new Filme();
+            filme.setId(id);
+            filme.setTitulo(fields[1]);
+            filme.setGenero(fields[2]);
+            filme.setAno(ano);
+            return filme;
+        });
+    }
+
+    public CsvResult<Avaliacao> validarAvaliacoes(
+            MultipartFile arquivo,
+            List<Usuario> usuarios,
+            List<Filme> filmes) throws IOException {
+        Map<Long, Usuario> usuariosPorId = new HashMap<>();
+        usuarios.forEach(usuario -> usuariosPorId.put(usuario.getId(), usuario));
+        Map<Long, Filme> filmesPorId = new HashMap<>();
+        filmes.forEach(filme -> filmesPorId.put(filme.getId(), filme));
+        Set<Long> ids = new HashSet<>();
+
+        return readCsv(arquivo, "id,filmeId,nota,usuarioId", fields -> {
+            long id = parseId(fields[0], "id");
+            long filmeId = parseId(fields[1], "filmeId");
+            BigDecimal nota = new BigDecimal(fields[2]);
+            long usuarioId = parseId(fields[3], "usuarioId");
+
+            if (nota.compareTo(BigDecimal.ZERO) < 0
+                    || nota.compareTo(BigDecimal.valueOf(5)) > 0) {
+                throw new IllegalArgumentException("Nota deve estar entre 0 e 5");
+            }
+            Usuario usuario = usuariosPorId.get(usuarioId);
+            Filme filme = filmesPorId.get(filmeId);
+            if (usuario == null || filme == null) {
+                throw new IllegalArgumentException("Usuário ou filme não encontrado");
+            }
+            if (!ids.add(id)) {
+                throw new IllegalArgumentException("Id de avaliação duplicado: " + id);
+            }
+
+            Avaliacao avaliacao = new Avaliacao();
+            avaliacao.setId(id);
+            avaliacao.setFilme(filme);
+            avaliacao.setNota(nota);
+            avaliacao.setUsuario(usuario);
+            return avaliacao;
+        });
+    }
+
+    private <T> CsvResult<T> readCsv(
+            MultipartFile arquivo,
             String expectedHeader,
             Function<String[], T> rowMapper) throws IOException {
-        List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-        if (lines.isEmpty() || !lines.get(0).trim().equals(expectedHeader)) {
-            throw new IOException("Cabeçalho inválido ou ausente em " + file
-                    + "; esperado: " + expectedHeader);
-        }
-
-        int expectedColumns = expectedHeader.split(",", -1).length;
+        String nomeArquivo = arquivo.getOriginalFilename() == null
+                ? "arquivo"
+                : arquivo.getOriginalFilename();
         List<T> validRows = new ArrayList<>();
         int rejectedRows = 0;
 
-        for (int index = 1; index < lines.size(); index++) {
-            String[] fields = Arrays.stream(lines.get(index).split(",", -1))
-                    .map(String::trim)
-                    .toArray(String[]::new);
-            int lineNumber = index + 1;
-
-            if (fields.length != expectedColumns) {
-                reportRejected(file, lineNumber, "quantidade de colunas inválida");
-                rejectedRows++;
-                continue;
-            }
-            if (Arrays.stream(fields).anyMatch(EtlMovieflix::isNullOrBlank)) {
-                reportRejected(file, lineNumber, "campo vazio ou NULL");
-                rejectedRows++;
-                continue;
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                arquivo.getInputStream(), StandardCharsets.UTF_8))) {
+            String header = reader.readLine();
+            if (header == null || !header.trim().equals(expectedHeader)) {
+                throw new IOException("Cabeçalho inválido ou ausente em " + nomeArquivo
+                        + "; esperado: " + expectedHeader);
             }
 
-            try {
-                validRows.add(rowMapper.apply(fields));
-            } catch (IllegalArgumentException exception) {
-                reportRejected(file, lineNumber, "valor inválido: " + exception.getMessage());
-                rejectedRows++;
+            int expectedColumns = expectedHeader.split(",", -1).length;
+            String line;
+            int lineNumber = 1;
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                if (line.isBlank()) {
+                    continue;
+                }
+
+                String[] fields = line.split(",", -1);
+                for (int index = 0; index < fields.length; index++) {
+                    fields[index] = fields[index].trim();
+                }
+
+                String reason = null;
+                if (fields.length != expectedColumns) {
+                    reason = "Quantidade de colunas inválida";
+                } else if (hasEmptyField(fields)) {
+                    reason = "Campo vazio ou NULL";
+                } else {
+                    try {
+                        validRows.add(rowMapper.apply(fields));
+                    } catch (IllegalArgumentException exception) {
+                        reason = "Valor inválido: " + exception.getMessage();
+                    }
+                }
+
+                if (reason != null) {
+                    logger.warn("{} linha {} rejeitada: {}", nomeArquivo, lineNumber, reason);
+                    rejectedRows++;
+                }
             }
         }
 
-        return new CsvResult<>(List.copyOf(validRows), rejectedRows);
+        return new CsvResult<>(validRows, rejectedRows);
     }
 
     private static long parseId(String value, String fieldName) {
@@ -159,90 +186,12 @@ public class EtlMovieflix {
         return idade;
     }
 
-    private static boolean isNullOrBlank(String value) {
-        return value.isBlank() || value.equalsIgnoreCase("NULL");
-    }
-
-    private static String environmentOrDefault(String name, String defaultValue) {
-        String value = System.getenv(name);
-        return value == null ? defaultValue : value;
-    }
-
-    private static void report(String file, CsvResult<?> result) {
-        System.out.printf("%s: %d válidos, %d rejeitados.%n",
-                file, result.valid().size(), result.rejected());
-    }
-
-    private static void reportRejected(Path file, int lineNumber, String reason) {
-        System.err.printf("%s linha %d rejeitada: %s.%n", file, lineNumber, reason);
-    }
-
-    private static void insertUsuarios(Connection connection, List<UsuarioCsv> usuarios) throws SQLException {
-        String sql = """
-                INSERT INTO usuario (id, nome, idade, pais) VALUES (?, ?, ?, ?)
-                ON CONFLICT (id) DO UPDATE
-                SET nome = EXCLUDED.nome,
-                    idade = EXCLUDED.idade,
-                    pais = EXCLUDED.pais
-                """;
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            for (UsuarioCsv usuario : usuarios) {
-                statement.setLong(1, usuario.id());
-                statement.setString(2, usuario.nome());
-                statement.setInt(3, usuario.idade());
-                statement.setString(4, usuario.pais());
-                statement.addBatch();
+    private static boolean hasEmptyField(String[] fields) {
+        for (String field : fields) {
+            if (field.isBlank() || field.equalsIgnoreCase("NULL")) {
+                return true;
             }
-            statement.executeBatch();
         }
-    }
-
-    private static void insertFilmes(Connection connection, List<FilmeCsv> filmes) throws SQLException {
-        String sql = """
-                INSERT INTO filme (id, titulo, genero, ano) VALUES (?, ?, ?, ?)
-                ON CONFLICT (id) DO UPDATE
-                SET titulo = EXCLUDED.titulo, genero = EXCLUDED.genero, ano = EXCLUDED.ano
-                """;
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            for (FilmeCsv filme : filmes) {
-                statement.setLong(1, filme.id());
-                statement.setString(2, filme.titulo());
-                statement.setString(3, filme.genero());
-                statement.setInt(4, filme.ano());
-                statement.addBatch();
-            }
-            statement.executeBatch();
-        }
-    }
-
-    private static void insertAvaliacoes(
-            Connection connection,
-            List<AvaliacaoCsv> avaliacoes) throws SQLException {
-        String sql = """
-                INSERT INTO avaliacao (id, filme_id, nota, usuario_id) VALUES (?, ?, ?, ?)
-                ON CONFLICT (id) DO UPDATE
-                SET filme_id = EXCLUDED.filme_id,
-                    nota = EXCLUDED.nota,
-                    usuario_id = EXCLUDED.usuario_id
-                """;
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            for (AvaliacaoCsv avaliacao : avaliacoes) {
-                statement.setLong(1, avaliacao.id());
-                statement.setLong(2, avaliacao.filmeId());
-                statement.setInt(3, avaliacao.nota());
-                statement.setLong(4, avaliacao.usuarioId());
-                statement.addBatch();
-            }
-            statement.executeBatch();
-        }
-    }
-
-    private static void synchronizeIdentitySequence(Connection connection, String table) throws SQLException {
-        String sql = "SELECT setval(pg_get_serial_sequence('" + table
-                + "', 'id'), COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM " + table;
-        try (Statement statement = connection.createStatement();
-                ResultSet result = statement.executeQuery(sql)) {
-            result.next();
-        }
+        return false;
     }
 }

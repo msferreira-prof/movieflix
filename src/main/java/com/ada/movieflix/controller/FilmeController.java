@@ -1,5 +1,7 @@
-package com.ada.movieflix;
+package com.ada.movieflix.controller;
 
+import com.ada.movieflix.entity.Filme;
+import com.ada.movieflix.repository.FilmeRepository;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
