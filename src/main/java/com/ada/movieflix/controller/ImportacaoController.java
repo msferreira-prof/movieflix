@@ -9,6 +9,9 @@ import com.ada.movieflix.repository.AvaliacaoRepository;
 import com.ada.movieflix.repository.FatoAvaliacaoRepository;
 import com.ada.movieflix.repository.FilmeRepository;
 import com.ada.movieflix.repository.UsuarioRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +27,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/importacao")
+@Tag(name = "Importação", description = "Importação de usuários, filmes e avaliações via CSV.")
 public class ImportacaoController {
 
     private final EtlMovieflix etl;
@@ -50,9 +54,15 @@ public class ImportacaoController {
         consumes = "multipart/form-data"
     )
     @Transactional
+    @Operation(
+        summary = "Importar arquivos CSV",
+        description = "Recebe os CSVs de usuários, filmes e avaliações, valida os dados e os importa.")
     public ResponseEntity<Map<String, Integer>> importar(
+        @Parameter(description = "CSV de usuários: id,nome,idade,pais")
         @RequestParam("usuarios") MultipartFile usuarios,
+        @Parameter(description = "CSV de filmes: id,titulo,genero,ano")
         @RequestParam("filmes") MultipartFile filmes,
+        @Parameter(description = "CSV de avaliações: id,filmeId,nota,usuarioId,data")
         @RequestParam("avaliacoes") MultipartFile avaliacoes
     ) throws IOException {
 
